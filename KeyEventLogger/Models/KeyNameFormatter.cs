@@ -39,10 +39,6 @@ public static class KeyNameFormatter
         [Keys.Scroll] = "ScrollLock",
         [Keys.PrintScreen] = "PrintScreen",
         [Keys.Pause] = "Pause",
-        [Keys.OemPeriod] = ".",
-        [Keys.Oemcomma] = ",",
-        [Keys.OemMinus] = "-",
-        [Keys.Oemplus] = "+",
         [Keys.Multiply] = "Num *",
         [Keys.Add] = "Num +",
         [Keys.Subtract] = "Num -",
@@ -65,10 +61,28 @@ public static class KeyNameFormatter
             return $"Num {keyCode - Keys.NumPad0}";
 
         // Türkçe Q klavyedeki ğ, ü, ş, i, ö, ç gibi tuşlar Oem* kodlarıyla gelir.
+        // Bu tuşların etikette yazan karakteri, etkin klavye düzeninden okunur.
         if (keyCode.ToString().StartsWith("Oem", StringComparison.Ordinal))
-            return $"OEM ({(int)keyCode})";
+        {
+            char c = GetLayoutCharacter(keyCode);
+            return c != '\0' ? char.ToUpper(c, TurkishCulture).ToString() : $"OEM ({(int)keyCode})";
+        }
 
         return keyCode.ToString();
+    }
+
+    private static readonly System.Globalization.CultureInfo TurkishCulture = new("tr-TR");
+
+    /// <summary>
+    /// Sanal tuş kodunun, etkin klavye düzenindeki karşılığı olan karakteri döndürür
+    /// (Win32 MapVirtualKey, MAPVK_VK_TO_CHAR). Karşılığı yoksa '\0' döner.
+    /// </summary>
+    private static char GetLayoutCharacter(Keys keyCode)
+    {
+        const uint MapVkToChar = 2;
+        uint result = NativeMethods.MapVirtualKey((uint)keyCode, MapVkToChar) & 0x7FFF;
+        char c = (char)result;
+        return result == 0 || char.IsControl(c) ? '\0' : c;
     }
 
     /// <summary>Basılı değiştirici tuşları "Ctrl+Shift+Alt" biçiminde döndürür.</summary>
